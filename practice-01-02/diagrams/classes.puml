@@ -1,0 +1,129 @@
+@startuml
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam defaultFontName Arial
+
+class User {
+    - id : UUID
+    - login : String
+    - active : boolean
+    - role : UserRole
+}
+
+class Department {
+    - id : UUID
+    - name : String
+}
+
+class PurchaseRequest {
+    - id : UUID
+    - number : String
+    - purpose : String
+    - status : RequestStatus
+    - createdAt : Instant
+    - version : int
+    - /totalAmount : BigDecimal
+    + calculateTotal() : BigDecimal
+    + submit() : void
+    + returnForRevision() : void
+}
+
+class RequestItem {
+    - id : UUID
+    - name : String
+    - quantity : BigDecimal
+    - unitPrice : BigDecimal
+    + calculateCost() : BigDecimal
+}
+
+class Approval {
+    - id : UUID
+    - decision : Decision
+    - stage : ApprovalStage
+    - requestVersion : int
+    - comment : String
+    - decidedAt : Instant
+}
+
+class Supplier {
+    - id : UUID
+    - name : String
+    - taxId : String
+    - active : boolean
+    + isActive() : boolean
+}
+
+class PurchaseOrder {
+    - id : UUID
+    - number : String
+    - status : OrderStatus
+    - createdAt : Instant
+    - totalAmount : BigDecimal
+}
+
+class OrderItem {
+    - name : String
+    - quantity : BigDecimal
+    - unitPrice : BigDecimal
+}
+
+enum UserRole {
+    EMPLOYEE
+    MANAGER
+    FINANCIAL_CONTROLLER
+    BUYER
+}
+
+enum RequestStatus {
+    DRAFT
+    UNDER_REVIEW
+    FINANCIAL_REVIEW
+    REVISION
+    APPROVED
+    REJECTED
+    ORDER_CREATED
+}
+
+enum Decision {
+    APPROVE
+    RETURN
+    REJECT
+}
+
+enum ApprovalStage {
+    MANAGEMENT
+    FINANCE
+}
+
+enum OrderStatus {
+    ACTIVE
+    CANCELLED
+}
+
+Department "1" -- "0..*" PurchaseRequest : относится
+User "1" -- "0..*" PurchaseRequest : автор
+PurchaseRequest "1" *-- "0..*" RequestItem : позиции
+PurchaseRequest "1" -- "0..*" Approval : история
+User "1" -- "0..*" Approval : согласующий
+PurchaseRequest "1" -- "0..*" PurchaseOrder : основание
+Supplier "1" -- "0..*" PurchaseOrder : поставщик
+User "1" -- "0..*" PurchaseOrder : оформляет
+PurchaseOrder "1" *-- "1..*" OrderItem : позиции
+
+User ..> UserRole
+PurchaseRequest ..> RequestStatus
+Approval ..> Decision
+Approval ..> ApprovalStage
+PurchaseOrder ..> OrderStatus
+
+note right of PurchaseOrder
+    Для одной заявки допускается
+    не более одного активного заказа.
+end note
+
+note right of PurchaseRequest
+    Перед отправкой должна быть
+    хотя бы одна корректная позиция.
+end note
+
+@enduml
